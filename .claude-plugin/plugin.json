@@ -1,0 +1,22 @@
+{
+  "name": "fnb-location-intelligence",
+  "version": "1.0.0",
+  "description": "Malaysian & SEA F&B site feasibility, deep building-anchored population + DOSM modeling, competitor menu price scraping/OCR, sales-vs-weather/holiday diagnostics, and full-stack app build blueprint.",
+  "author": {
+    "name": "GastroLocate F&B Intelligence"
+  },
+  "license": "MIT",
+  "keywords": [
+    "fnb",
+    "restaurant",
+    "site-selection",
+    "malaysia",
+    "dosm",
+    "menu-engineering",
+    "competitor-pricing",
+    "feasibility"
+  ],
+  "skills": [
+    "."
+  ]
+}
