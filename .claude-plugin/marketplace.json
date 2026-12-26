@@ -8,7 +8,7 @@
       "name": "fnb-location-intelligence",
       "source": ".",
       "description": "Malaysian & SEA F&B site feasibility, deep building-anchored population + DOSM modeling, competitor menu price scraping/OCR, sales-vs-weather/holiday diagnostics, and full-stack app build blueprint.",
-      "version": "1.0.0"
+      "version": "2.0.0"
     }
   ]
 }
