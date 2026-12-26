@@ -1,117 +1,61 @@
-# F&B Location & Menu Intelligence Skill
+# F&B Location & Menu Intelligence Skill (v2.0 — Public Edition)
 
-A portable, dual-platform AI Skill for **Claude** (Claude.ai, Claude Code, Claude Desktop), **ChatGPT** (Free ChatGPT, Custom GPTs, ChatGPT Projects), and **OpenAI Codex** that applies production Malaysian & SEA F&B site feasibility logic, deep building-anchored population modeling, competitor menu price scraping/OCR, sales-vs-weather/holiday diagnostics, and P&L simulation—or rebuilds the full-stack web application from scratch.
+A **location-agnostic, user-data-driven** AI Skill for **ChatGPT**, **Claude** (Claude.ai, Claude Desktop, Claude Code), and **OpenAI Codex**. It packages the complete analytical **logic, formulas, 6-factor scoring system, risk ceilings, 4-tier dish matcher, menu engineering matrix, sales attribution engine, and P&L breakeven simulator**—with **zero hardcoded cities, institutions, prices, or regional data**.
 
-> **Students — Fastest 10-Second Plug & Play (Zero Coding!)**
-> - **ChatGPT (Free or Plus)**: Download **`fnb-location-intelligence-chatgpt-pack.md`**, upload that **1 file** into any new ChatGPT chat, and type: *"Read the attached F&B Location Intelligence Skill Pack and activate it."*
-> - **Claude.ai / Claude Desktop**: Upload **`fnb-location-intelligence-skill.zip`** directly under **Settings → Capabilities → Skills → Upload Skill**.
-> - See **[STUDENT_QUICK_START.md](./STUDENT_QUICK_START.md)** for step-by-step instructions and 3 ready-to-paste test prompts.
+Users download it, **key in their own data** (for any city, country, or currency), and immediately apply the exact same professional F&B methodology.
 
----
-
-## What This Skill Does
-
-### Mode A — Run Live F&B Site, Menu & Sales Audits in Chat
-- **9-Category Malaysia F&B Data Framework**: OpenDOSM/Kawasanku census geography, JPPH/NAPIC H1 2025 office & mall occupancy, `data.gov.my` Rapid Rail ridership, BKPP/JPM state holidays + replacement days, KPM/university breaks, and METMalaysia + Open-Meteo hourly lunch/dinner rainfall.
-- **Deep Building-Anchored Population Engine**: Automatically detects mega-anchors within `1.5–2.2 km` (universities like Xiamen University Malaysia / Sunway / UM, hospitals, high-rise office towers, factories, malls, condos/hostels) and blends institutional headcounts with DOSM census density.
-- **6-Factor Weighted Feasibility Score (`0–100`)**: Deterministic scoring with multi-radius spatial risk ceilings, industrial post-5:30 PM exodus caps, Halal/ethnic affinity math, and continuous **Location Price Index (`LPI`)**.
-- **Competitor Menu Price Matching & OCR**: Extracts prices from menu photos or delivery app screenshots, strips delivery markups (`-20%` to `-25%`), normalizes Set vs. Ala-Carte (`+RM 3.00`), and flags underpriced dishes with safe repricing headroom—with **zero fabricated prices**.
-- **Menu Engineering & P&L Breakeven**: Item-level COGS/gross margin matrix, daily sales vs. hourly rainfall/holiday attribution, 5-year saturation forecast, and 3×3 revenue sensitivity table.
-
-### Mode B — Build / Clone the Full-Stack Web App
-- Complete React + TypeScript + Tailwind + Express (`server.ts`) architecture blueprint, all 19 `/api/*` endpoints, live Malaysia menu scrapers (`menuprices.my`, `malaysiamenu.com`, Foodpanda Malaysia vendor API), TypeScript interfaces, and a clean 4-tab SaaS UI.
+> **Fastest Plug & Play (Zero Coding)**
+> - **ChatGPT (Free or Plus)**: Upload the single file **`fnb-location-intelligence-chatgpt-pack.md`**, paste the activation prompt, and enter your own site/menu/financial data.
+> - **Claude.ai / Claude Desktop**: Upload **`fnb-location-intelligence-skill.zip`** under **Settings → Capabilities → Skills → Upload Skill**.
+> - See **[STUDENT_QUICK_START.md](./STUDENT_QUICK_START.md)** for the blank plug-in template users can copy and fill out.
 
 ---
 
-## Install from GitHub (Self-Install Guide)
+## Core Design: Logic Included, Data Supplied by You
 
-Replace `<OWNER>/<REPO>` below with your GitHub username and repository name after pushing this folder to GitHub.
+Unlike static market reports, this skill **never hardcodes**:
+- No preset countries, cities, districts, stations, universities, or hospitals
+- No hardcoded median incomes, occupancy rates, or census densities
+- No hardcoded rental prices, holiday dates, or competitor menu prices
 
-### Option 1: Universal CLI (Claude Code, Codex, Cursor, Windsurf)
+Instead, it provides the **complete deterministic engine**:
+1. **9-Category F&B Data Framework** (`references/01`): Structured intake worksheet, live source types, and anti-hallucination verification rules.
+2. **Deep Building-Anchored Population & 6-Factor Scoring Engine** (`references/02`): Blending equations, occupancy/WFH adjustments, `0–100` weighted scoring (`F1–F6`), hard spatial/cultural risk ceilings, continuous `LPI`, 7 area archetypes, and 3-tier rent benchmark ratios.
+3. **Competitor Menu OCR & 4-Tier Cross-Menu Price Matching** (`references/03`): Brand normalization logic, directory/delivery scraping architecture, multimodal photo/screenshot OCR rules, channel markup stripping, set-vs-ala-carte normalization, and `±5%` value/repricing math.
+4. **Menu Engineering, Weather/Holiday Sales Attribution & P&L Breakeven** (`references/04`): Item-level demand/price-fit/COGS matrix, hourly meal-window rainfall + holiday + disruption join logic, 5-year saturation forecast, breakeven covers, and `3×3` sensitivity matrix.
+5. **Full-Stack App Architecture Blueprint** (`references/05`): Complete React + Vite + Tailwind + Express (`server.ts`) design, 19 configurable `/api/*` endpoint contracts, TypeScript schemas, and clean 4-tab SaaS layout.
+
+---
+
+## Install from GitHub
+
+Replace `<OWNER>/<REPO>` with the GitHub repository URL:
+
+### Universal CLI (Claude Code, Codex, Cursor, Windsurf)
 ```bash
 npx skills add <OWNER>/<REPO>
 ```
 
-### Option 2: One-Line Shell Installer (Claude Code & OpenAI Codex)
+### One-Line Shell Installer
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<OWNER>/<REPO>/main/install.sh | bash
-```
-Target a specific tool if preferred:
-```bash
-# Install for Claude Code only (~/.claude/skills/fnb-location-intelligence)
-curl -fsSL https://raw.githubusercontent.com/<OWNER>/<REPO>/main/install.sh | bash -s -- --claude
-
-# Install for OpenAI Codex only (~/.agents/skills/fnb-location-intelligence)
-curl -fsSL https://raw.githubusercontent.com/<OWNER>/<REPO>/main/install.sh | bash -s -- --codex
-
-# Install into the current repository only (./.claude/skills & ./.agents/skills)
-curl -fsSL https://raw.githubusercontent.com/<OWNER>/<REPO>/main/install.sh | bash -s -- --project
+curl -fsSL https://raw.githubusercontent.com/<OWNER>/<REPO>/main/install.sh | bash -s -- --repo https://github.com/<OWNER>/<REPO>.git
 ```
 
-### Option 3: Manual Git Clone (Claude Code or Codex)
+### Manual Clone
 ```bash
-# For Claude Code
+# Claude Code
 git clone https://github.com/<OWNER>/<REPO>.git ~/.claude/skills/fnb-location-intelligence
 
-# For OpenAI Codex
+# OpenAI Codex
 git clone https://github.com/<OWNER>/<REPO>.git ~/.agents/skills/fnb-location-intelligence
 ```
 
-### Option 4: Claude.ai Web & Claude Desktop (No Coding Required)
-1. Download the `.zip` archive of this skill (or click **Code → Download ZIP** on GitHub, making sure `SKILL.md` is inside the top folder).
-2. Open **Claude.ai** (or Claude Desktop) → **Settings** → **Capabilities** → **Skills**.
-3. Click **Upload Skill** and select the `.zip` file.
-4. Enable the skill—Claude will automatically invoke it whenever you ask about F&B locations, catchment populations, competitor menus, or building an F&B intelligence app.
+### Claude.ai Web / Desktop
+Download the `.zip` (keep it zipped) → **Settings → Capabilities → Skills → Upload Skill**.
 
-### Option 5: ChatGPT Custom GPT (No Coding Required)
-1. Open ChatGPT → **Explore GPTs** → **Create** → **Configure**.
-2. Name it **F&B Location & Menu Intelligence**.
-3. Open `CHATGPT_INSTRUCTIONS.md`, copy the full contents, and paste into **Instructions**.
-4. Under **Knowledge**, upload all 5 markdown files from the `references/` folder:
-   - `references/01_data_framework_and_sources.md`
-   - `references/02_population_and_catchment_engine.md`
-   - `references/03_menu_ocr_scraping_and_price_matching.md`
-   - `references/04_diagnostics_pnl_and_revenue_model.md`
-   - `references/05_app_architecture_and_build_blueprint.md`
-5. Enable **Web Search** and **Code Interpreter & Data Analysis**, then click **Save**.
-
-### Option 6: ChatGPT Projects
-1. Create a new **Project** in ChatGPT.
-2. Paste `CHATGPT_INSTRUCTIONS.md` into **Project Instructions**.
-3. Upload the 5 files from `references/` into **Project Files**.
-
----
-
-## How to Publish This Skill to Your Own GitHub Repo
-
-```bash
-unzip fnb-location-intelligence-skill.zip
-cd fnb-location-intelligence
-git init
-git add .
-git commit -m "Initial release: F&B Location & Menu Intelligence Skill"
-git branch -M main
-git remote add origin https://github.com/<YOUR-USERNAME>/fnb-location-intelligence.git
-git push -u origin main
-```
-
-Once pushed, anyone can install your skill with `npx skills add <YOUR-USERNAME>/fnb-location-intelligence` or the `curl | bash` one-liner above.
-
----
-
-## Example Prompts to Try
-
-**Site Feasibility & Deep Population Audit**
-> "Use the F&B Location Intelligence skill to audit a ground-floor 1,540 sq ft shoplot near Sunsuria City / Xiamen University Malaysia for a Pork-Free Kopitiam with RM 18 average check and RM 8,500 monthly rent. Include the mega-anchor population breakdown, 6-factor score, and breakeven covers."
-
-**Competitor Menu OCR & Price Comparison**
-> "Here are photos of my menu and 2 nearby competitors' GrabFood screenshots. Extract all prices via OCR, normalize delivery markups and set vs. ala-carte portions, and tell me which of my dishes are underpriced."
-
-**Daily Sales vs. Weather & Holidays Diagnostic**
-> "Analyze this uploaded monthly daily sales CSV for our Petaling Jaya outlet. Cross-reference Selangor public holidays, school breaks, and hourly lunch/dinner rainfall to explain our low-revenue days."
-
-**Build the Full-Stack Application**
-> "Using the F&B Location Intelligence skill blueprint in reference 05 and formulas in references 01–04, scaffold the full-stack React + Vite + Tailwind + Express F&B Location & Menu Intelligence app."
+### ChatGPT Free / Plus / Custom GPT / Projects
+- **Fastest (any ChatGPT chat)**: Upload `fnb-location-intelligence-chatgpt-pack.md` and ask it to activate the skill.
+- **Custom GPT / Projects**: Paste `CHATGPT_INSTRUCTIONS.md` into **Instructions** and upload all 5 files from `references/` (or the single `.md` pack) into **Knowledge / Files**.
 
 ---
 
@@ -119,18 +63,20 @@ Once pushed, anyone can install your skill with `npx skills add <YOUR-USERNAME>/
 
 ```text
 fnb-location-intelligence/
-├── SKILL.md                                           # Universal Agent Skill (Claude, Claude Code, Codex)
-├── CHATGPT_INSTRUCTIONS.md                            # <8,000-char prompt for ChatGPT Custom GPT & Projects
-├── README.md                                          # GitHub docs & multi-platform install guide
-├── install.sh                                         # Self-install script for Claude Code & Codex
+├── SKILL.md                                           # Universal Agent Skill (v2.0 Public)
+├── CHATGPT_INSTRUCTIONS.md                            # <8,000-char ChatGPT system prompt
+├── fnb-location-intelligence-chatgpt-pack.md          # Single all-in-one upload file
+├── STUDENT_QUICK_START.md                             # Blank data-entry template + quick guide
+├── README.md                                          # Documentation & GitHub install guide
+├── install.sh                                         # Self-install script (Claude Code & Codex)
 ├── LICENSE                                            # MIT License
 ├── .claude-plugin/
 │   ├── plugin.json                                    # Claude Code plugin manifest
 │   └── marketplace.json                               # Claude Code marketplace metadata
 └── references/
-    ├── 01_data_framework_and_sources.md               # 9-Category Malaysia F&B Data Framework & APIs
-    ├── 02_population_and_catchment_engine.md          # Building-anchored population, 6-Factor Score & LPI
-    ├── 03_menu_ocr_scraping_and_price_matching.md     # Live menu scrapers, OCR & 4-Tier Price Matcher
-    ├── 04_diagnostics_pnl_and_revenue_model.md        # Menu Engineering, Weather/Holiday Sales & P&L
-    └── 05_app_architecture_and_build_blueprint.md     # Full-stack React + Express architecture & 19 APIs
+    ├── 01_data_framework_and_sources.md               # 9-Category Framework & Blank Input Sheet
+    ├── 02_population_and_catchment_engine.md          # Population, 6-Factor Score, Ceilings & LPI
+    ├── 03_menu_ocr_scraping_and_price_matching.md     # Scraping Architecture, OCR & 4-Tier Matcher
+    ├── 04_diagnostics_pnl_and_revenue_model.md        # Menu Matrix, Sales Attribution & P&L Math
+    └── 05_app_architecture_and_build_blueprint.md     # Full-Stack Configurable App Blueprint
 ```

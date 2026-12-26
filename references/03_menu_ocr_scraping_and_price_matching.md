@@ -1,113 +1,106 @@
-# 03 — Competitor Menu Scraping, Multimodal OCR & 4-Tier Cross-Menu Price Matching
+# 03 — Competitor Menu Ingestion, Multimodal OCR & 4-Tier Cross-Menu Price Matching
 
-This reference documents the live Malaysia competitor menu scraping stack, zero-hallucination OCR rules for menu photos and delivery screenshots, and the deterministic 4-Tier Cross-Menu Dish Matching & Price Normalization algorithm.
+This reference defines the **country-agnostic** competitor menu collection pipeline, zero-hallucination multimodal OCR rules, channel/portion normalization equations, and the deterministic **4-Tier Cross-Menu Dish Matching Algorithm**.
 
 ---
 
 ## 1. Strict Zero-Hallucination Price Policy
 
-- **Never fabricate or estimate a competitor's exact RM menu price** when it is not verified from a live source, official menu, public Malaysian price directory, delivery app listing, or user-uploaded image/text.
-- When a competitor is an independent shoplot without a public online menu:
-  1. Surface direct verification links (GrabFood Malaysia search, Foodpanda Malaysia resolved vendor/area link, Google Maps menu tab).
-  2. Prompt the user to **paste (`Ctrl+V`) a delivery app screenshot** or **upload a photo of the competitor's menu board / printed menu** for instant multimodal OCR extraction.
-  3. Record a **dated snapshot** (`YYYY-MM-DD`) and the **delivery location/pin** used (since GrabFood/Foodpanda prices and promos vary by outlet and zone).
+- **Never fabricate or guess a competitor's exact menu price** when it is not verified from a live source, official menu, public directory, delivery app listing, or user-uploaded photo/screenshot/text.
+- When a competitor has no publicly verifiable menu online:
+  1. Direct the user to verify via official menu links, local delivery app searches, or maps menu tab.
+  2. Ask the user to **paste a delivery app screenshot** or **upload a photo of the printed/wall menu** for OCR extraction.
+  3. Always record a **dated snapshot** (`YYYY-MM-DD`), **channel** (`dine_in` / `delivery`), and **delivery pin/location** used (because prices and promos vary by branch and zone).
 
 ---
 
-## 2. Live Multi-Tier Malaysia Competitor Menu Scraping Pipeline
+## 2. Multi-Tier Competitor Menu Ingestion Pipeline
 
-Execute sources in strict priority order—stop or merge once verified priced items are obtained:
+Process sources in priority order—stop or merge once verified priced items are obtained:
 
-### Tier 1: Clean Brand Normalization (Critical for High Hit Rate)
-Before querying public directories or delivery APIs, strip branch/location suffixes and decorative Unicode so chain brands match cleanly:
-- Strip parenthetical branch names: `(Pavilion KL)`, `(SS15)`, `(Sunway Pyramid)`
-- Strip trailing mall/city/area tokens without requiring hyphens: `KLCC`, `Pavilion`, `Mid Valley`, `Sunway`, `Subang`, `PJ`, `Petaling Jaya`, `Sri Petaling`, `Bangsar`, `Cheras`, `Puchong`, `Mont Kiara`, `Bukit Bintang`, `Penang`, `JB`, `Johor`, `Damansara`, `Sunsuria`, `Salak Tinggi`, `Mall`, `Plaza`, `Avenue`, `Outlet`, `Branch`, `Sdn Bhd`, `HQ`
-- Strip trailing Chinese/CJK secondary brand suffixes when an English brand prefix exists (e.g., `Oriental Kopi (Pavilion KL) 华阳` → `Oriental Kopi`)
-- Normalize smart apostrophes (`’` → `'`) and keep a 2-word fallback query (e.g., `Nando's Chickenland` → `Nando's`).
+### Tier 1: Clean Brand Normalization (Improve Search Hit Rate)
+Before searching directories or delivery APIs, strip location suffixes and noise tokens so chains match cleanly:
+- Strip parenthetical branch qualifiers: `(Downtown)`, `(Airport)`, `(Mall Name)`
+- Strip trailing geographic, mall, plaza, branch, outlet, and legal-entity tokens (`Branch`, `Outlet`, `Mall`, `Plaza`, `Avenue`, `LLC`, `Ltd`, `Inc`, `Sdn Bhd`, `Pte Ltd`, `HQ`)
+- Normalize smart apostrophes (`’` → `'`) and strip secondary non-matching script suffixes when a clean primary brand prefix exists
+- Keep a short 2-word fallback brand query.
 
-### Tier 2: Malaysia Public Menu Price Directories (No Auth Required)
-1. **`menuprices.my` WordPress REST API**:
-   - Endpoint: `GET https://menuprices.my/wp-json/wp/v2/posts?search={cleanBrand}&per_page=5`
-   - Token verification: confirm matched post title shares significant brand tokens (`length ≥ 3`, excluding stop words like `restaurant`, `cafe`, `menu`, `malaysia`, `price`) to avoid false chain collisions.
-   - Parse HTML `<table>` rows (`<td>Dish Name</td><td>RM XX.XX</td>`) and list lines matching `RM\s*(\d+(?:\.\d{1,2})?)`.
-2. **`malaysiamenu.com` HTML Search & Table Scraper**:
-   - Endpoint: `GET https://malaysiamenu.com/?s={cleanBrand}`
-   - Follow the best brand-matched article URL and extract `<table>` dish-price pairs (filtering out header rows and invalid prices `< RM 1.50` or `> RM 650`).
+### Tier 2: Public Menu Price Directories (Configurable by Country)
+If building an app (Mode B) or searching live (Mode A), configure the target country's public menu price directories:
+- Query the directory's search API (e.g., WordPress REST `/wp-json/wp/v2/posts?search={cleanBrand}`) or HTML search page.
+- **Strict Token Verification**: Confirm the matched title shares meaningful brand tokens (length `≥ 3`, excluding generic stop words like `restaurant`, `cafe`, `menu`, `price`, `official`) to prevent wrong-brand collisions.
+- Parse HTML `<table>` rows (`Dish Name | Price`) and price-pattern lines, filtering out headers and obviously corrupt outliers outside the user's configured valid menu range (`{MIN_VALID_PRICE}` to `{MAX_VALID_PRICE}`).
 
-### Tier 3: Live Delivery Platform Links & Foodpanda Vendor Resolver
-1. **Foodpanda Malaysia Public Vendor API**:
-   - Endpoint: `GET https://disco.deliveryhero.io/listing/api/v1/pandora/vendors?latitude={lat}&longitude={lng}&language_id=1&country=my&vertical=restaurants&limit=100`
-   - Header: `X-Disco-Client-Id: web`
-   - Match vendor `name` against the cleaned competitor brand name to resolve the exact live vendor URL (`https://www.foodpanda.my/restaurant/{code}/{slug}`).
-   - Fallback when not matched: `https://www.foodpanda.my/restaurants/new?lat={lat}&lng={lng}&vertical=restaurants`.
-2. **GrabFood Malaysia Direct Search URL**:
-   - `https://food.grab.com/my/en/restaurants?search={encodeURIComponent(cleanBrand)}`
-   - *(Do NOT use broken Google `site:food.grab.com` redirect links; link directly to GrabFood Malaysia search or user-pasted GrabFood outlet URLs.)*
+### Tier 3: Live Delivery Platform Links & Resolvers
+- Where a delivery platform provides a public vendor listing endpoint for the user's country, resolve the exact outlet URL using `(lat, lng)` + brand token matching.
+- Otherwise build direct in-app search links using the cleaned brand name (never broken search-engine redirect hacks).
 
-### Tier 4: User-Provided URL, Menu Photo, or `Ctrl+V` Screenshot OCR
-When the user uploads a photo (printed menu, wall menu board, QR menu screenshot, GrabFood/Foodpanda screen) or pastes text:
-- Extract every visible item into structured JSON:
+### Tier 4: User-Provided URL, CSV, Menu Photo, or Screenshot OCR
+When the user uploads a photo (printed menu, wall board, QR menu, delivery app screen) or pastes menu text:
+- Extract every visible priced item into structured JSON:
   ```json
   {
-    "name": "Signature Nasi Lemak Ayam Goreng Berempah",
-    "category": "Main",
-    "sizeOrVariant": "Regular / Set",
-    "priceRm": 16.90,
-    "channel": "dine_in | grabfood | foodpanda | unknown",
-    "proteinType": "Chicken | Pork | Beef | Seafood | Vegetarian | Beverage | Dessert | Other",
+    "name": "[EXACT_DISH_NAME]",
+    "category": "main | beverage | dessert | addon_side",
+    "sizeOrVariant": "[VARIANT_OR_REGULAR]",
+    "price": 0.00,
+    "currency": "[USER_CURRENCY]",
+    "channel": "dine_in | delivery_app | unknown",
+    "proteinOrDietTag": "[USER_OR_DETECTED_TAG]",
     "isSetMeal": true,
-    "notes": "Includes fried egg, anchovies, sambal"
+    "notes": "[INCLUDED_SIDES_OR_DRINK]"
   }
   ```
-- Rules for Multimodal OCR:
-  - Expand multi-size columns into explicit rows (e.g., `Small RM 12.90`, `Large RM 15.90`).
-  - Preserve dual-language names (`English / Chinese / BM`) so cross-language dish matching works seamlessly.
-  - Detect delivery platform UI cues (GrabFood green header/cart, Foodpanda pink header) automatically to tag `channel = "grabfood"` or `"foodpanda"` so the delivery markup normalizer triggers automatically.
+- **OCR Rules**:
+  - Expand multi-size columns into separate rows (e.g., Regular vs. Large).
+  - Preserve bilingual/multilingual item names so cross-language matching works cleanly.
+  - Detect delivery platform UI cues automatically to tag `channel = "delivery_app"` so delivery markup normalization applies.
+  - Mark unreadable prices as `null` — never guess blurred digits.
 
 ---
 
 ## 3. Channel & Portion Normalization Rules
 
-Before computing percentage price difference between **My Shop Dish** and **Competitor Dish**:
+Normalize apples-to-apples **before** computing percentage price variance:
 
-1. **Delivery Markup Normalization**:
-   - If comparing **My Dine-In Price** vs. **Competitor Delivery Price** (GrabFood / Foodpanda):
-     $$\text{CompDineInEquivRm} = \begin{cases} \text{round}_2(\text{CompPrice} \div 1.25) & \text{if standard GrabFood/Foodpanda (25\% markup)} \\ \text{round}_2(\text{CompPrice} \div 1.15) & \text{if moderate delivery markup / chain promo} \end{cases}$$
-2. **Complete Set vs. Ala-Carte Meat/Soup Bowl Normalization**:
-   - Detect `isCompleteSetOrCarbMeal` (contains `rice`, `nasi`, `noodle`, `mee`, `hor fun`, `kuey teow`, `bee hoon`, `pasta`, `set`, `combo`, `bento`, `bowl`, `plate`, `don`, `ramen`, `congee`, `porridge`, `fried rice`, `laksa`, `curry mee`, `饭`, `面`, `粉`, `套餐`) vs. `isAlaCarteSoupOrMeatBowl` (standalone `soup`, `bak kut teh`, `herbal`, `braised`, `steamed`, `roast`, `meat`, `pork`, `chicken`, `curry` without carb base).
-   - If one side is a **Complete Set Meal** and the matched competitor dish is an **Ala-Carte Meat/Soup Bowl**, add `+RM 3.00` (`riceAddOnRm = 3.00`, representing plain white/oil rice + standard garnish) to the ala-carte side before computing `%` variance, and label the adjustment explicitly in the comparison note.
+### A. Delivery Markup Normalization
+When comparing **Your Dine-In Price** against a **Competitor's Delivery App Price**, strip the verified/user-supplied markup rate `{DELIVERY_MARKUP_RATE}` (e.g., `0.20` for 20%, `0.25` for 25%, or `0.15` for moderate chain promo markup):
+$$\text{CompDineInEquiv} = \text{round}_2\left(\frac{\text{CompDeliveryPrice}}{1 + \text{DELIVERY\_MARKUP\_RATE}}\right)$$
+*(If both sides are delivery prices from the same platform, use divisor `1.00`.)*
+
+### B. Complete Set Meal vs. Ala-Carte Protein/Soup Normalization
+- Detect **Complete Set / Carb Meal** (dish includes a base carb like rice, noodles, pasta, bread/bun, bento, don, combo, set meal, or meal box) vs. **Ala-Carte Meat/Soup Bowl** (standalone protein, curry, soup, or braised dish without carb base).
+- If one side is a **Complete Set Meal** and the matched competitor dish is an **Ala-Carte Protein/Soup Bowl**, add the user's local staple/side add-on price **`+{STAPLE_ADDON_PRICE}`** to the ala-carte side before computing variance, and display the adjustment explicitly in the comparison note.
 
 ---
 
 ## 4. The 4-Tier Cross-Menu Dish Matching Algorithm
 
-Match each user dish against competitor menu items using strict domain guards so beverages, sides, or mismatched proteins are never paired with main entrees.
+Match every user dish against competitor menu items using strict domain guards so beverages, sides, or mismatched proteins are never paired with main entrees:
 
-### Step 1: Classify Meal Role (`classifyMealRole`)
-Assign every dish to one strict role bucket:
-- `beverage` (kopi, teh, latte, matcha, juice, coke, water, milk tea, soda, beer, drink, 茶, 咖啡, 饮)
-- `dessert` (cake, tart, cendol, ais kacang, ice cream, pudding, waffle, toast, kaya butter, bingsu, 甜品, 蛋糕)
-- `addon_side` (add-on, extra rice, fried egg, telur, fries, nuggets, keropok, edamame, spring roll, gyoza, mantou, 加料, 小吃)
-- `main` (all primary rice, noodle, meat, soup, burger, pizza, Western grill, claypot, and set meals)
+### Step 1: Strict Meal Role Guard (`classifyMealRole`)
+Assign every item to one bucket:
+- `beverage` (coffee, tea, latte, juice, soda, milk tea, beer, smoothie, water, drink equivalents in any language)
+- `dessert` (cake, tart, pastry, ice cream, pudding, waffle, sweet toast, shaved ice, dessert equivalents)
+- `addon_side` (add-on, extra staple/rice/bread, egg, fries, nuggets, small side, appetizer, dumpling/roll side)
+- `main` (all primary rice, noodle, meat, soup, burger, pizza, grill, bowl, and set meals)
 
-**Hard Guard**: Never match items across incompatible roles (`main` only matches `main`; `beverage` only matches `beverage`; `dessert` only matches `dessert`).
+**Hard Guard**: Never match across incompatible roles (`main` ↔ `main` only; `beverage` ↔ `beverage` only; `dessert` ↔ `dessert` only).
 
-### Step 2: Detect Protein Cut & Culinary Concept Group (`detectProteinCutGroup`)
-Classify the specific protein & culinary archetype (across 27 Malaysian concept groups):
-- `pork_belly_char_siew_siew_yoke`, `pork_ribs_bkt`, `pork_minced_noodle`, `chicken_chop_cutlet`, `chicken_rice_poached_roasted`, `chicken_fried_berempah`, `chicken_curry_rendang`, `duck_roast`, `beef_noodle_brisket`, `beef_steak_burger`, `fish_head_fillet`, `prawn_seafood`, `nasi_lemak`, `char_kuey_teow_wok`, `pan_mee_hand_pulled`, `dim_sum_bao`, `kopitiam_toast_egg`, `western_pasta`, `japanese_don_ramen`, `korean_bbq_stew`, `mala_hotpot`, `vegetarian_tofu`, `specialty_coffee`, `milk_tea_boba`, `local_kopi_teh`.
+### Step 2: Protein Cut & Culinary Concept Group (`detectProteinCutGroup`)
+Group items by exact protein cut + cooking archetype before lexical matching (define groups relevant to the user's cuisine/market, e.g., grilled chicken cutlet, fried chicken, braised/roasted pork, pork ribs/soup, beef steak/burger, beef noodle/brisket, fish fillet/head, prawn/seafood, tofu/vegetarian, curry/rendang, stir-fry noodle, soup noodle, specialty coffee, milk tea, local brewed coffee/tea, toast/breakfast).
 
 ### Step 3: Composite Similarity Scoring (4 Tiers)
-Compute match confidence between User Dish `U` and Competitor Dish `C`:
-1. **Tier 1 — Exact / Signature Dish Match (`90–100` confidence)**: Same normalized canonical dish name or same culinary concept group + identical protein cut (e.g., `Nasi Lemak Ayam Berempah` ↔ `Signature Nasi Lemak Fried Chicken`).
-2. **Tier 2 — Same Protein Cut & Cooking Style (`75–89` confidence)**: Same protein cut group + overlapping culinary keywords (`curry`, `braised`, `grilled`, `soup`, `dry`, `fried`, `claypot`) + same meal role.
-3. **Tier 3 — Same Cuisine Concept Benchmark (`60–74` confidence)**: Same Malaysian cuisine category and meal tier (e.g., Kopitiam signature main vs. Kopitiam signature main) when exact dish is absent—labeled clearly as **Category Peer Benchmark**.
-4. **Tier 4 — No Comparable Match (`< 60`)**: Do **not** force a bogus match; report as *"Unique Signature Item (No Direct Local Rival Match)"*.
+1. **Tier 1 — Exact / Signature Dish Match (`90–100` confidence)**: Same normalized canonical dish name OR same culinary concept group + identical protein cut + same meal role.
+2. **Tier 2 — Same Protein Cut & Cooking Style (`75–89` confidence)**: Same protein cut group + overlapping cooking style keywords (`grilled`, `fried`, `braised`, `steamed`, `curry`, `soup`, `dry`, `claypot`, `baked`) + same meal role.
+3. **Tier 3 — Same Cuisine Concept Benchmark (`60–74` confidence)**: Same cuisine category and meal tier when no exact dish match exists — explicitly labeled **Category Peer Benchmark**.
+4. **Tier 4 — No Comparable Match (`< 60`)**: Never force a weak match; report as *"Unique Signature Item (No Direct Local Rival Match)"*.
 
 ### Step 4: Value Positioning & Safe Repricing Formula
-Let `priceDiffRm = myPriceRm - normalizedCompPriceRm` and `priceDiffPct = (priceDiffRm / normalizedCompPriceRm) × 100`:
+Let `priceDiff = myPrice - normalizedCompPrice` and `priceDiffPct = (priceDiff / normalizedCompPrice) × 100`:
 
 | Variance Band (`priceDiffPct`) | Positioning Label | Strategic Action |
 | :---: | :--- | :--- |
-| **`≤ -5%`** | **Better Value (Underpriced)** | Repricing headroom exists. Calculate **Safe Price Increase**: $\Delta_{\text{safe}} = \min\big(\text{RM } 2.50,\ \text{round}_{0.50}(|\text{priceDiffRm}| \times 0.50)\big)$ |
-| **`-5% to +5%`** | **Fair Market** | Hold price; protect margin via portion control or beverage upsell bundles |
-| **`> +5%`** | **Premium / Higher Priced** | Justify with visibly larger protein portion, complimentary drink/soup, or high-margin set value |
+| **`≤ -5%`** | **Better Value (Underpriced)** | Repricing headroom exists. Calculate **Safe Price Step**: $\Delta_{\text{safe}} = \min\big(\text{MAX\_STEP},\ \text{round}_{\text{step}}(|\text{priceDiff}| \times 0.50)\big)$ using user's local currency max step & rounding increment |
+| **`-5% to +5%`** | **Fair Market** | Hold price; protect margin via portion control or high-margin beverage/side bundles |
+| **`> +5%`** | **Premium / Higher Priced** | Justify via visibly larger protein portion, included drink/side, or quality differentiation |

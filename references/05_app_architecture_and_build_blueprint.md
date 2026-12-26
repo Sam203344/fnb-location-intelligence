@@ -1,119 +1,126 @@
-# 05 — Full-Stack App Architecture & Build Blueprint
+# 05 — Configurable Full-Stack App Architecture & Build Blueprint
 
-Use this blueprint in **Mode B** when the user wants to build, clone, or customize a complete **F&B Location & Menu Intelligence Web Application** implementing all domain logic from References `01`–`04`.
+Use this blueprint in **Mode B** when a user wants to build or customize their own **F&B Location & Menu Intelligence Web Application** for **any country, city, or currency**, implementing all formulas from References `01`–`04` with zero hardcoded regional datasets.
 
 ---
 
 ## 1. Recommended Tech Stack
 
-- **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4 (`@import "tailwindcss";`) + `lucide-react` icons + `recharts` (charts) + `leaflet` / `react-leaflet` (interactive pin & `0.5 km` radius map).
-- **Backend**: Node.js + Express (`server.ts`, run via `tsx server.ts` in dev with Vite middleware mounted on port `3000`; static `dist/` served in production).
-- **AI / Multimodal Layer (Server-Side Only)**: Gemini / OpenAI / Anthropic multimodal vision API behind `/api/ai/*` proxy routes for menu photo OCR, screenshot extraction, and narrative feasibility audit synthesis. **Never expose private API keys to browser code.**
-- **External Data Integrations (All Proxied Server-Side)**:
-  - Google Places API (New & Legacy) + OpenStreetMap Core API (`/api/0.6/map.json`) + Overpass API (mega-anchor buildings) + OSRM road-network routing
-  - OpenDOSM / Kawasanku census calibration + JPPH/NAPIC H1 2025 benchmarks
-  - `api.data.gov.my/weather/forecast` & `/warning` (METMalaysia) + Open-Meteo Historical Hourly API
-  - Malaysia live menu scrapers (`menuprices.my` WP REST API, `malaysiamenu.com`, Foodpanda Malaysia `disco.deliveryhero.io` vendor resolver)
+- **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4 (`@import "tailwindcss";`) + `lucide-react` icons + `recharts` + `leaflet` / `react-leaflet` (interactive pin & radius map).
+- **Backend**: Node.js + Express (`server.ts`, run via `tsx server.ts` in dev with Vite middleware on port `3000`; static `dist/` served in production).
+- **Configurable Market Layer (`marketConfig.ts`)**: Keep country name, currency code, rounding convention, census API adapter, occupancy report defaults (blank until configured), holiday calendar adapter, and optional local menu directory adapters inside a single swappable configuration module—never inside core scoring formulas.
+- **AI / Multimodal Vision Layer (Server-Side Only)**: Keep LLM/vision API calls strictly behind `/api/ai/*` server proxy routes (never expose private API keys to browser code).
+- **Geospatial & Weather Providers (All Proxied Server-Side)**:
+  - Google Places API (optional via `.env`) + OpenStreetMap Core API (`/api/0.6/map.json`) + Overpass API (mega-anchor buildings) + OSRM routing
+  - Open-Meteo Historical Hourly API (global, no API key required) + configurable national meteorological API
 
 ---
 
 ## 2. Clean 4-Tab SaaS Information Architecture
 
-Keep the UI flat, scannable, and clutter-free—avoid walls of instructional notes or stacked explanatory banners:
+Keep the interface flat, fast, and uncluttered—avoid walls of instructional notes:
 
 1. **Global Persistent Navigation (Left Sidebar + Top Search Bar)**:
-   - Location autocomplete input (address, mall, postcode, or restaurant name) + optional Cuisine/Menu filter (blank = Auto-Match Best Concept) + strict `0.5 km (500m)` street-level scan pill.
-   - Core pages:
-     - **Site Overview & Interactive Map** (6-Factor Score, Deep Population + Mega-Anchors, Spatial Risk, 7 Area Archetypes, 3-Tier Rent Benchmark)
-     - **Competitors & Live Menus** (Verified nearby rivals, direct GrabFood/Foodpanda links, live scraped menu drawer, instant `Ctrl+V` screenshot / photo OCR)
-     - **My Shop Sales & Menu Diagnostics** (Clean 4-Tab Workspace below)
-     - **Revenue & P&L Simulator** (Single Site + Site A vs. Site B comparison + 3×3 sensitivity table)
-     - **9-Category Data & Methodology** (Source timestamps, missing on-site checklist, scoring spec export)
-2. **My Shop Sales & Menu Diagnostics — Clean 4-Tab Workspace**:
-   - **Tab 1: Overview & Action Plan** — 4 KPI cards (Monthly Revenue, Avg Margin %, Underpriced Dishes Count, Rain/Holiday Impact) + Top 5 Priority Actions.
-   - **Tab 2: Menu Profit & Pricing** — Clean sortable table (`Dish | Category | Price | COGS% | Margin RM | Demand Score | Status`) with 1-click Photo/CSV Menu Import.
-   - **Tab 3: Competitor Price Match** — Side-by-side matched dish comparison (`My Dish | Rival Dish | Channel/Set Norm | Variance % | Safe Reprice RM`) + Competitor Live Menu Drawer + `Ctrl+V` Screenshot OCR button.
-   - **Tab 4: Sales & Weather Drivers** — Monthly Daily Sales CSV upload + interactive chart overlaying Lunch/Dinner rainfall (`mm`), BKPP/JPM state holidays, school/university breaks, and local disruption log.
+   - Location autocomplete input + optional Cuisine/Menu filter (blank = Auto-Match Best Concept) + configurable street-level scan radius pill (default `0.5 km`).
+   - Core views:
+     - **Site Overview & Interactive Map** (6-Factor Score, Deep Population + Mega-Anchors, Spatial Risk Ceilings, 7 Area Archetypes, 3-Tier Rent Benchmark)
+     - **Competitors & Live Menus** (Nearby rivals, direct delivery/official links, live menu drawer, instant `Ctrl+V` screenshot paste / photo OCR)
+     - **My Shop Sales & Menu Diagnostics** (4-Tab Workspace below)
+     - **Revenue & P&L Simulator** (Single Site + Site A vs. Site B comparison + `3×3` sensitivity matrix)
+     - **9-Category Data & Methodology** (Source timestamps, missing inputs, on-site verification checklist, scoring spec export)
+2. **My Shop Sales & Menu Diagnostics — 4-Tab Workspace**:
+   - **Tab 1: Overview & Action Plan** — 4 KPI cards (Monthly Revenue, Avg Margin %, Underpriced Dishes, Rain/Holiday Impact) + Top 5 Priority Actions.
+   - **Tab 2: Menu Profit & Pricing** — Clean sortable table (`Dish | Category | Price | COGS% | Margin | Demand Score | Status`) + Photo/CSV menu import.
+   - **Tab 3: Competitor Price Match** — Side-by-side matched comparison (`My Dish | Rival Dish | Channel/Set Norm | Variance % | Safe Reprice`) + Competitor Live Menu Drawer + `Ctrl+V` screenshot OCR.
+   - **Tab 4: Sales & Weather Drivers** — Daily Sales CSV upload + interactive chart overlaying Lunch/Dinner rainfall (`mm`), regional holidays, school/uni breaks, and disruption log.
 
 ---
 
 ## 3. Complete Backend Express API Contract (19 Endpoints)
 
-Implement all external API calls, scrapers, geocoders, and LLM OCR routes inside `server.ts` with in-memory TTL caches (`15–30 min`) to protect quotas and stay responsive:
+Implement external APIs, scrapers, geocoders, and AI OCR routes inside `server.ts` with short TTL caches (`15–30 min`) and strict request timeouts (`3.5s–6s`):
 
 | Method & Route | Purpose |
 | :--- | :--- |
-| `GET /api/places/status` | Reports configured server-side API providers (Google Places, AI Vision) without leaking secrets |
-| `GET /api/places/config` | Returns non-sensitive map/search defaults (`defaultRadiusKm: 0.5`) |
-| `GET /api/autocomplete?input=` | Malaysian location, mall, street, postcode & restaurant autocomplete (Google Places + Nominatim fallback) |
-| `GET /api/geocode?address=` | Resolves text address/place to exact `{ lat, lng, formattedAddress, state }` |
-| `GET /api/reverse-geocode?lat=&lng=` | Converts map pin drop into street address, mukim/district, and Malaysian state |
-| `GET /api/places/nearby?lat=&lng=&radiusKm=` | Parallel OSM Core 4-quadrant + Google Places + ArcGIS F&B venue scan, Unicode brand deduplication (`160m/45m`), and OSRM route distance |
-| `GET /api/places/surrounding-buildings?lat=&lng=&radiusKm=` | Dual-radius Overpass + Places scan (`0.5 km` core + `1.5–2.2 km` mega-anchors for universities/hospitals/factories/towers) returning categorized buildings & `deepPopulationAnalysis` |
-| `GET /api/rental/market-benchmark?lat=&lng=&locationName=` | 3-Tier Commercial Shoplot Rental Benchmark (Corner / Intermediate / 1st Floor `1,540 sf`) |
-| `GET /api/malaysia-open-data/met-weather?state=` | Proxies live `api.data.gov.my/weather/forecast` & `/warning` with 15-min cache and graceful timeout fallback |
-| `GET /api/places/full-menu?name=&lat=&lng=` | Live competitor menu scraper: `menuprices.my` WP REST API → `malaysiamenu.com` HTML table parser → Foodpanda `disco.deliveryhero.io` vendor URL resolver → GrabFood direct search URL |
-| `POST /api/places/fetch-menu-url` | Fetches & parses a user-supplied GrabFood, Foodpanda, or official restaurant menu URL |
-| `POST /api/places/scan-competitor-menu-photo` | Multimodal Vision OCR for uploaded competitor menu photos or `Ctrl+V` delivery screenshots (returns structured items + auto-detected channel) |
-| `POST /api/places/match-competitor-dishes` | Runs the 4-Tier Cross-Menu Matching Algorithm with `-25%` delivery normalization and `+RM 3.00` set-vs-ala-carte normalization |
+| `GET /api/places/status` | Reports configured server-side providers without exposing secret keys |
+| `GET /api/places/config` | Returns non-sensitive defaults (`defaultRadiusKm`, `currency`, `marketName`) |
+| `GET /api/autocomplete?input=` | Address, mall, postcode, or restaurant autocomplete (Google Places + Nominatim fallback) |
+| `GET /api/geocode?address=` | Resolves query to exact `{ lat, lng, formattedAddress, region }` |
+| `GET /api/reverse-geocode?lat=&lng=` | Converts map pin drop into street address, district, and region/state |
+| `GET /api/places/nearby?lat=&lng=&radiusKm=` | Parallel OSM + Places F&B venue scan, Unicode brand deduplication, and OSRM route distance |
+| `GET /api/places/surrounding-buildings?lat=&lng=&radiusKm=` | Dual-radius Overpass + Places scan (core walk-in + `1.5–2.2 km` mega-anchors) returning categorized buildings & `deepPopulationAnalysis` |
+| `GET /api/rental/market-benchmark?lat=&lng=&locationName=` | Configurable 3-Tier Commercial Rental Benchmark (Corner / Intermediate / Upper Floor) |
+| `GET /api/weather/forecast?lat=&lng=&region=` | Configurable national weather API + Open-Meteo hourly precipitation proxy |
+| `GET /api/places/full-menu?name=&lat=&lng=` | Live competitor menu scraper using configured country directory + delivery vendor resolvers |
+| `POST /api/places/fetch-menu-url` | Fetches & parses a user-supplied menu or delivery URL |
+| `POST /api/places/scan-competitor-menu-photo` | Multimodal Vision OCR for uploaded competitor menu photos or pasted delivery screenshots |
+| `POST /api/places/match-competitor-dishes` | Runs the 4-Tier Cross-Menu Matching Algorithm with configurable delivery markup & staple add-on normalization |
 | `GET /api/places/price-history?placeId=` | Stores/returns dated competitor menu price snapshots (recording date checked & delivery pin) |
-| `POST /api/ai/parse-menu-photos` | Multimodal Vision OCR for the user's own printed menu / QR menu / POS item export (extracts dish, price, variant, protein) |
+| `POST /api/ai/parse-menu-photos` | Multimodal Vision OCR for the user's own menu / QR menu / POS export |
 | `POST /api/ai/enrich-competitor-menus` | Enriches verified competitor dish tags/meal roles without inventing unverified prices |
-| `POST /api/ai/feasibility-audit` | Synthesizes structured executive audit markdown grounded strictly in the computed 6-Factor, Deep Population, and 9-Category payload |
-| `GET /api/docs/scoring-algorithm` | Downloads the complete mathematical specification in Markdown or HTML |
-| `GET /downloads/*` | Serves static downloadable exports (PDFs, CSV templates, portable AI skill bundle) |
+| `POST /api/ai/feasibility-audit` | Generates structured narrative feasibility audit grounded strictly in computed scores & verified inputs |
+| `GET /api/docs/scoring-algorithm` | Downloads the complete mathematical specification (`md` / `html`) |
+| `GET /api/skill/download/:fileKey` | Binary-safe download endpoint (`Content-Disposition: attachment`, `no-store`) for exporting the AI skill bundle |
 
 ---
 
 ## 4. Core TypeScript Data Models
 
 ```ts
+export interface VerifiedMetric<T> {
+  value: T | null; // Strictly null when missing — never silently default
+  source: string;
+  checkedDate: string; // YYYY-MM-DD
+  status: 'user_input' | 'live_api' | 'published_report' | 'missing';
+}
+
 export interface DeepPopulationAnalysis {
-  dosmBaseResidents: number;
+  censusBaseResidents: number | null;
   totalDormAndCondoResidents: number;
-  deepResidentPopulation: number;
+  deepResidentPopulation: number | null;
   deepDaytimeAndCampusPopulation: number;
   schoolUniversityHeadcount: number;
-  officeWorkforceHeadcount: number;
+  officeWorkforceAdjustedHeadcount: number;
   bankStaffVisitorHeadcount: number;
   hospitalClinicHeadcount: number;
-  retailMallSupermarketHeadcount: number;
+  retailMallAdjustedHeadcount: number;
   factoryIndustrialHeadcount: number;
   transitHotelFitnessHeadcount: number;
   majorAnchorsDetected: Array<{
     categoryLabel: string;
     name: string;
     distanceLabel: string;
-    estimatedHeadcount: number;
-    headcountLabel: string;
+    verifiedHeadcount: number | null;
     residentDormOrCondoPax: number;
+    sourceNote: string;
   }>;
 }
 
 export interface CompetitorMenuItem {
   name: string;
-  priceRm: number | null; // Strictly null if unverified — never fabricate
+  price: number | null; // Strictly null if unverified — never fabricate
+  currency: string;
   category: 'main' | 'beverage' | 'dessert' | 'addon_side';
-  channel: 'dine_in' | 'grabfood' | 'foodpanda' | 'directory' | 'ocr_photo';
+  channel: 'dine_in' | 'delivery_app' | 'directory' | 'ocr_photo';
   sourceLabel: string;
-  checkedDate: string; // YYYY-MM-DD
+  checkedDate: string;
   deliveryPinNote?: string;
 }
 
 export interface DishMatchResult {
   myDishName: string;
-  myPriceRm: number;
+  myPrice: number;
   competitorName: string;
   competitorDishName: string;
-  competitorRawPriceRm: number;
-  competitorNormalizedDineInRm: number;
-  setNormalizationAppliedRm: number; // +3.00 when normalizing ala-carte vs complete set
-  deliveryMarkupDivisor: number; // 1.0, 1.15, or 1.25
-  priceDiffRm: number;
+  competitorRawPrice: number;
+  competitorNormalizedDineIn: number;
+  setNormalizationApplied: number; // User's local staple add-on when normalizing ala-carte vs complete set
+  deliveryMarkupDivisor: number; // 1.0 + observed delivery markup rate
+  priceDiff: number;
   priceDiffPct: number;
   matchTier: 1 | 2 | 3;
   positioning: 'Better Value' | 'Fair Market' | 'Premium / Higher Priced';
-  suggestedSafePriceIncreaseRm: number;
+  suggestedSafePriceIncrease: number;
 }
 ```
 
@@ -122,8 +129,9 @@ export interface DishMatchResult {
 ## 5. Security, Environment & Deployment Checklist
 
 - `.env.example` (never commit secrets):
-  - `GOOGLE_MAPS_API_KEY=` (optional; app degrades gracefully to OSM + Nominatim + Overpass)
-  - `AI_API_KEY=` (Gemini / OpenAI / Anthropic server-side key for OCR & narrative audit)
+  - `GOOGLE_MAPS_API_KEY=` (optional; degrades gracefully to OSM + Nominatim + Overpass)
+  - `AI_API_KEY=` (server-side vision/LLM key for OCR & synthesis)
+  - `WEATHER_API_BASE_URL=` (optional local meteorological API)
+  - `DEFAULT_CURRENCY=` (e.g., `MYR`, `SGD`, `USD`, `GBP`)
   - `PORT=3000`
-- Validate all incoming coordinates (`lat` in `[-90, 90]`, `lng` in `[-180, 180]`), sanitize external scraped HTML (never inject raw scraped HTML into `dangerouslySetInnerHTML`), and enforce fetch timeouts (`3.5s–6s`) on every external HTTP call so slow upstream portals never hang the UI.
-- Build with `npm run build` and verify zero TypeScript / ESLint errors before shipping.
+- Validate coordinates (`lat` in `[-90, 90]`, `lng` in `[-180, 180]`), sanitize all scraped HTML (never render raw HTML via `dangerouslySetInnerHTML`), enforce `3.5s–6s` upstream fetch timeouts, and verify zero TypeScript/lint errors before deploying.
